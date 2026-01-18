@@ -93,6 +93,7 @@ textarea {
   box-sizing: border-box;
   margin-bottom: 8px;
   background: #f9fafb;
+   max-width: 240px;
 }
 
 /* تقريب حقل التاريخ من بقية الحقول */
