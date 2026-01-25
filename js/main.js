@@ -402,6 +402,8 @@ function renderTables() {
     // إذا كان هناك receivedAt نعتبره "تم الاستلام" حتى لو كان status ما زال "تم التشكيل"
     const rawStatus = (d.status || "").trim();
     const hasReceivedFlag = !!d.receivedAt;
+    const hasFormedFlag = !!d.formedAt;
+
 
     let normalizedStatus = rawStatus;
     if (hasReceivedFlag && rawStatus !== "تم الاستلام") {
@@ -418,12 +420,18 @@ function renderTables() {
     }
 
     // بناء خلية الحالة + تاريخ الاستلام (إذا متوفر)
-    let statusCellHtml = `
-      <span class="status-pill ${statusClass}">${normalizedStatus || "—"}</span>
-    `;
-    if (hasReceivedFlag) {
-      statusCellHtml += `<div class="received-date">${d.receivedAt}</div>`;
-    }
+   let statusCellHtml = `
+  <span class="status-pill ${statusClass}">${normalizedStatus || "—"}</span>
+`;
+
+if (hasFormedFlag) {
+  statusCellHtml += `<div class="received-date">تاريخ التشكيل: ${d.formedAt}</div>`;
+}
+
+if (hasReceivedFlag) {
+  statusCellHtml += `<div class="received-date">تاريخ الاستلام: ${d.receivedAt}</div>`;
+}
+
 
     // أزرار الإجراءات (باستخدام الحالة الموحّدة normalizedStatus)
     let actionsHtml = `
@@ -491,17 +499,19 @@ async function deleteOrder(id) {
 }
 
 async function markPrinted(id) {
-  const today = todayISO();
+  const formedAt = todayISO(); // تاريخ التشكيل
   try {
     await db.collection("solid_orders").doc(id).update({
       status: "تم التشكيل",
-      date: today
+      formedAt: formedAt
+      // لاحظ: لا يوجد date هنا
     });
   } catch (err) {
     console.error(err);
     alert("لم يتم تغيير الحالة إلى تم التشكيل، تأكد من الاتصال أو من صلاحيات Firestore.");
   }
 }
+
 
 async function markReceived(id) {
   const now = new Date().toISOString().split("T")[0];
