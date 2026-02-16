@@ -1618,12 +1618,21 @@ editCurrentImage.style.display = "block";
           targetPath = `mariages/${safeMariage}.${ext}`;
         }
 
+        // ✅ تصغير الصورة قبل الرفع (مثل الإضافة لأول مرة)
+        let resizedFile;
+        try {
+          resizedFile = await resizeImageFile(newImageFile, 800);
+        } catch (e) {
+          console.warn("فشل تصغير الصورة، سيتم رفع الأصلية", e);
+          resizedFile = newImageFile;
+        }
+
         const { error: upErr } = await supabaseClient
           .storage
           .from(STORAGE_BUCKET)
-          .upload(targetPath, newImageFile, {
+          .upload(targetPath, resizedFile, {
             upsert: true,
-            contentType: newImageFile.type || "image/*",
+            contentType: resizedFile.type || "image/jpeg",
             cacheControl: "3600"
           });
 
