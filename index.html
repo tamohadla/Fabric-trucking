@@ -43,6 +43,13 @@
           placeholder="مثال: 1234 أو 45-BC (يمكن تركه فارغاً)"
         />
       </div>
+      <div class="col">
+        <label for="solidDyeHouse">اسم المصبغة:</label>
+        <div class="input-with-suggestions">
+          <input type="text" id="solidDyeHouse" placeholder="مثال: مصبغة النور" autocomplete="off" />
+          <div id="dyeHouseSuggestions" class="suggestions hidden"></div>
+        </div>
+      </div>
     </div>
 
     <div class="row">
@@ -110,7 +117,7 @@
         <th>#</th>
         <th>اللون</th>
         <th>كود اللون</th>
-        
+        <th>المصبغة</th>
         <th>الخامة</th>
         <th>الكمية (كغ)</th>
         <th>تاريخ الطلب</th>
@@ -123,6 +130,7 @@
     </table></div>
     <div class="totals" id="labTotals"></div>
     </div>
+
   </section>
 
   <!-- جدول التشكيلات / الإنتاج -->
@@ -132,6 +140,20 @@
       <button type="button" class="btn export-btn" id="exportMainPng">تصدير صورة</button>
       <button type="button" class="btn export-btn" id="exportMainPngHide3">تصدير صورة للتشكيل</button>
       <button type="button" class="btn export-btn" id="exportMainPdf">تصدير PDF</button>
+    </div>
+
+    <div class="filter-section">
+      <span class="filter-title">فلترة حسب المصبغة:</span>
+      <div id="dyeHouseFilterButtons" class="choice-buttons"></div>
+    </div>
+
+    <div class="filter-section">
+      <span class="filter-title">تجميع الجدول حسب:</span>
+      <div id="groupByButtons" class="choice-buttons">
+        <button type="button" class="choice-btn active" data-clear-groups="true">بدون تجميع</button>
+        <button type="button" class="choice-btn" data-group-by="quality">الخامة</button>
+        <button type="button" class="choice-btn" data-group-by="dyeHouse">المصبغة</button>
+      </div>
     </div>
 
     <!-- فلترة حسب حالة الطلب -->
@@ -178,7 +200,7 @@
         <th>#</th>
         <th>اللون</th>
         <th>كود اللون</th>
-        
+        <th>المصبغة</th>
         <th>الرسمة</th>
         <th>الخامة</th>
         <th>الكمية (كغ)</th>
@@ -212,6 +234,13 @@
         <div class="col">
           <label for="modalColorCode">كود اللون:</label>
           <input type="text" id="modalColorCode" class="normalize-digits" />
+        </div>
+        <div class="col">
+          <label for="modalDyeHouse">اسم المصبغة:</label>
+          <div class="input-with-suggestions">
+            <input type="text" id="modalDyeHouse" autocomplete="off" />
+            <div id="modalDyeHouseSuggestions" class="suggestions hidden"></div>
+          </div>
         </div>
       </div>
 
