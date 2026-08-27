@@ -306,6 +306,65 @@ tr:nth-child(even) {
   background: #fff;
 }
 
+.filter-section {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 10px 0;
+  padding: 10px;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  background: #f9fafb;
+  font-size: 13px;
+}
+
+.filter-title {
+  flex: 0 0 auto;
+  padding-top: 7px;
+  font-weight: 700;
+  color: #374151;
+}
+
+.choice-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.choice-btn {
+  padding: 7px 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 999px;
+  background: #fff;
+  color: #334155;
+  cursor: pointer;
+  font-size: 13px;
+  transition: background-color .15s ease, color .15s ease, border-color .15s ease;
+}
+
+.choice-btn:hover {
+  border-color: #4b7bec;
+}
+
+.choice-btn.active {
+  border-color: #4b7bec;
+  background: #4b7bec;
+  color: #fff;
+}
+
+.group-summary-row td {
+  padding: 10px 12px;
+  background: #e8eefc;
+  color: #1e3a8a;
+  text-align: right;
+  border-top: 2px solid #93b0f5;
+}
+
+.group-summary-row td span {
+  margin-inline-start: 18px;
+  font-weight: 500;
+}
+
 /* المجاميع */
 .totals {
   margin-top: 6px;

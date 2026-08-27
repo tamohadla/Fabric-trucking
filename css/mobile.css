@@ -57,6 +57,23 @@
     padding: 10px 12px;
   }
 
+  .filter-section {
+    flex-direction: column;
+  }
+
+  .filter-title {
+    padding-top: 0;
+  }
+
+  .choice-buttons {
+    width: 100%;
+  }
+
+  .choice-btn {
+    width: auto;
+    flex: 1 1 auto;
+  }
+
   
 
   /* خلية الإجراءات في أسفل البطاقة – أزرار كبيرة ملوّنة */
