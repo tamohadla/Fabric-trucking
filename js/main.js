@@ -40,6 +40,7 @@ function setupDigitNormalization() {
 // نموذج الإدخال الأساسي
 const solidColorText = document.getElementById("solidColorText");
 const solidColorCode = document.getElementById("solidColorCode");
+const solidDyeHouse  = document.getElementById("solidDyeHouse");
 const solidForWhom   = document.getElementById("solidForWhom");
 const solidPattern   = document.getElementById("solidPattern");
 const solidQuality   = document.getElementById("solidQuality");
@@ -62,10 +63,13 @@ const filterQualityInp   = document.getElementById("filterQuality");
 const filterDateFrom     = document.getElementById("filterDateFrom");
 const filterDateTo       = document.getElementById("filterDateTo");
 const clearFiltersBtn    = document.getElementById("clearFiltersBtn");
+const dyeHouseFilterButtons = document.getElementById("dyeHouseFilterButtons");
+const groupByButtons        = document.getElementById("groupByButtons");
 
 // Modal عناصر
 const modalColorText  = document.getElementById("modalColorText");
 const modalColorCode  = document.getElementById("modalColorCode");
+const modalDyeHouse   = document.getElementById("modalDyeHouse");
 const modalForWhom    = document.getElementById("modalForWhom");
 const modalPattern    = document.getElementById("modalPattern");
 const modalQuality    = document.getElementById("modalQuality");
@@ -78,6 +82,8 @@ const modalMsg        = document.getElementById("modalMsg");
 // اقتراحات الخامة
 const qualitySuggestions      = document.getElementById("qualitySuggestions");
 const modalQualitySuggestions = document.getElementById("modalQualitySuggestions");
+const dyeHouseSuggestions      = document.getElementById("dyeHouseSuggestions");
+const modalDyeHouseSuggestions = document.getElementById("modalDyeHouseSuggestions");
 
 /************ متغيّرات حالة ************/
 
@@ -89,6 +95,8 @@ let filterClientText  = "";
 let filterQualityText = "";
 let filterDateFromVal = "";
 let filterDateToVal   = "";
+let filterDyeHouseVal = "";
+const groupByVals     = new Set();
 
 // تعبئة التاريخ افتراضياً في نموذج الإدخال
 if (solidDate) {
@@ -100,6 +108,7 @@ if (solidDate) {
 function clearSolidForm() {
   solidColorText.value = "";
   solidColorCode.value = "";
+  solidDyeHouse.value  = "";
   solidForWhom.value   = "";
   solidPattern.value   = "";
   solidQuality.value   = "";
@@ -119,6 +128,7 @@ async function saveSolidOrder() {
   const data = {
     colorText: solidColorText.value.trim(),
     colorCode: solidColorCode.value.trim(),
+    dyeHouse : solidDyeHouse.value.trim(),
     forWhom  : solidForWhom.value.trim(),
     pattern  : solidPattern.value.trim(),
     quality  : solidQuality.value.trim(),
@@ -130,11 +140,12 @@ async function saveSolidOrder() {
 
   if (!data.colorText ||
       !data.forWhom ||
+      !data.dyeHouse ||
       !data.status ||
       !data.date ||
       data.qtyKg === null) {
 
-    solidMsg.textContent = "من فضلك املأ جميع الحقول الأساسية (اللون، لصالح مين، حالة الطلب، التاريخ، الكمية).";
+    solidMsg.textContent = "من فضلك املأ جميع الحقول الأساسية (اللون، المصبغة، لصالح مين، حالة الطلب، التاريخ، الكمية).";
     solidMsg.style.color = "red";
     return;
   }
@@ -210,8 +221,81 @@ if (clearFiltersBtn) {
     filterQualityText = "";
     filterDateFromVal = "";
     filterDateToVal   = "";
+    filterDyeHouseVal = "";
     renderTables();
   });
+}
+
+if (dyeHouseFilterButtons) {
+  dyeHouseFilterButtons.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-dye-house]");
+    if (!btn) return;
+    filterDyeHouseVal = btn.dataset.dyeHouse || "";
+    renderTables();
+  });
+}
+
+if (groupByButtons) {
+  groupByButtons.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-group-by], [data-clear-groups]");
+    if (!btn) return;
+    if (btn.dataset.clearGroups === "true") {
+      groupByVals.clear();
+    } else {
+      const value = btn.dataset.groupBy;
+      if (groupByVals.has(value)) groupByVals.delete(value);
+      else groupByVals.add(value);
+    }
+    renderTables();
+  });
+}
+
+function getDyeHouseName(data) {
+  return (data && data.dyeHouse || "").trim() || "غير محدد";
+}
+
+function renderDyeHouseFilterButtons(mainOrders) {
+  if (!dyeHouseFilterButtons) return;
+  const names = [...new Set(mainOrders.map(o => getDyeHouseName(o.data)))]
+    .sort((a, b) => a.localeCompare(b, "ar"));
+
+  if (filterDyeHouseVal && !names.includes(filterDyeHouseVal)) {
+    filterDyeHouseVal = "";
+  }
+
+  dyeHouseFilterButtons.innerHTML = "";
+  ["", ...names].forEach(name => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = `choice-btn${filterDyeHouseVal === name ? " active" : ""}`;
+    btn.dataset.dyeHouse = name;
+    btn.textContent = name || "إظهار الكل";
+    dyeHouseFilterButtons.appendChild(btn);
+  });
+}
+
+function updateGroupButtonsState() {
+  if (!groupByButtons) return;
+  const clearBtn = groupByButtons.querySelector("[data-clear-groups]");
+  if (clearBtn) clearBtn.classList.toggle("active", groupByVals.size === 0);
+  groupByButtons.querySelectorAll("[data-group-by]").forEach(btn => {
+    btn.classList.toggle("active", groupByVals.has(btn.dataset.groupBy));
+  });
+}
+
+function getGroupParts(data) {
+  const parts = [];
+  if (groupByVals.has("dyeHouse")) {
+    parts.push({ label: "المصبغة", value: getDyeHouseName(data) });
+  }
+  if (groupByVals.has("quality")) {
+    parts.push({ label: "الخامة", value: ((data.quality || "").trim() || "غير محدد") });
+  }
+  return parts;
+}
+
+function getGroupKey(data) {
+  return getGroupParts(data).map(part => part.value).join("\u0000");
 }
 
 /************ اقتراحات الخامة (من الطلبات الموجودة) ************/
@@ -232,6 +316,51 @@ function updateQualitySuggestionsList() {
     modalQualitySuggestions.innerHTML = html;
   }
 }
+
+function fillDyeHouseSuggestions(container, names) {
+  if (!container) return;
+  container.innerHTML = "";
+  names.forEach(name => {
+    const option = document.createElement("div");
+    option.className = "quality-option dye-house-option";
+    option.dataset.val = name;
+    option.textContent = name;
+    container.appendChild(option);
+  });
+}
+
+function updateDyeHouseSuggestionsList() {
+  const names = [...new Set(solidOrders
+    .map(o => (o.data && o.data.dyeHouse || "").trim())
+    .filter(Boolean))]
+    .sort((a, b) => a.localeCompare(b, "ar"));
+  fillDyeHouseSuggestions(dyeHouseSuggestions, names);
+  fillDyeHouseSuggestions(modalDyeHouseSuggestions, names);
+}
+
+function setupDyeHouseAutocomplete(input, suggestions) {
+  if (!input || !suggestions) return;
+  input.addEventListener("input", () => {
+    const value = input.value.trim().toLowerCase();
+    let anyVisible = false;
+    suggestions.querySelectorAll(".dye-house-option").forEach(option => {
+      const show = !value || option.dataset.val.toLowerCase().includes(value);
+      option.style.display = show ? "block" : "none";
+      if (show) anyVisible = true;
+    });
+    suggestions.classList.toggle("hidden", !anyVisible);
+  });
+  input.addEventListener("focus", () => input.dispatchEvent(new Event("input")));
+  suggestions.addEventListener("click", (e) => {
+    const option = e.target.closest(".dye-house-option");
+    if (!option) return;
+    input.value = option.dataset.val;
+    suggestions.classList.add("hidden");
+  });
+}
+
+setupDyeHouseAutocomplete(solidDyeHouse, dyeHouseSuggestions);
+setupDyeHouseAutocomplete(modalDyeHouse, modalDyeHouseSuggestions);
 
 // تفعيل الاقتراحات في حقل الخامة (النموذج الأساسي)
 if (solidQuality && qualitySuggestions) {
@@ -293,6 +422,16 @@ document.addEventListener("click", (e) => {
       e.target !== modalQuality) {
     modalQualitySuggestions.classList.add("hidden");
   }
+  if (dyeHouseSuggestions &&
+      !dyeHouseSuggestions.contains(e.target) &&
+      e.target !== solidDyeHouse) {
+    dyeHouseSuggestions.classList.add("hidden");
+  }
+  if (modalDyeHouseSuggestions &&
+      !modalDyeHouseSuggestions.contains(e.target) &&
+      e.target !== modalDyeHouse) {
+    modalDyeHouseSuggestions.classList.add("hidden");
+  }
 });
 
 /************ عرض الجداول ************/
@@ -310,6 +449,9 @@ function renderTables() {
      o.data.status === "تم الاستلام")
   );
 
+  renderDyeHouseFilterButtons(mainOrders);
+  updateGroupButtonsState();
+
   /***** جدول المخبريات *****/
   labTableBody.innerHTML = "";
   let labCount = 0;
@@ -324,7 +466,7 @@ function renderTables() {
       <td data-label="#">${i + 1}</td>
       <td class="wrap-cell" data-label="اللون">${d.colorText || "—"}</td>
       <td data-label="كود اللون">${d.colorCode || "—"}</td>
-      
+      <td class="wrap-cell" data-label="المصبغة">${getDyeHouseName(d)}</td>
       <td class="wrap-cell" data-label="الخامة">${d.quality || "—"}</td>
       <td data-label="الكمية (كغ)">${d.qtyKg ?? "—"}</td>
       <td data-label="تاريخ الطلب">${d.date || "—"}</td>
@@ -350,6 +492,10 @@ function renderTables() {
     rows = rows.filter(o => o.data.status === filterStatusVal);
   }
 
+  if (filterDyeHouseVal) {
+    rows = rows.filter(o => getDyeHouseName(o.data) === filterDyeHouseVal);
+  }
+
   // فلترة إضافية
   if (filterClientText) {
   rows = rows.filter(o => {
@@ -359,7 +505,8 @@ function renderTables() {
     const haystackRaw = [
       d.forWhom ?? "",
       d.colorText ?? "",
-      d.colorCode ?? ""
+      d.colorCode ?? "",
+      d.dyeHouse ?? ""
     ].join(" ").toLowerCase();
 
     // نطبع الأرقام داخل الداتا أيضاً (لدعم بيانات قديمة ممكن تكون بأرقام عربية-هندية)
@@ -386,6 +533,10 @@ function renderTables() {
 
   // ترتيب حسب التاريخ ثم اسم اللون (الأحدث أولاً)
   rows.sort((a, b) => {
+    if (groupByVals.size) {
+      const groupCmp = getGroupKey(a.data).localeCompare(getGroupKey(b.data), "ar");
+      if (groupCmp !== 0) return groupCmp;
+    }
     const da = a.data.date || "";
     const db = b.data.date || "";
     const cmp = db.localeCompare(da);
@@ -393,8 +544,31 @@ function renderTables() {
     return (a.data.colorText || "").localeCompare(b.data.colorText || "");
   });
 
+  let currentGroup = null;
   rows.forEach((o, index) => {
     const d = o.data;
+
+    if (groupByVals.size) {
+      const groupKey = getGroupKey(d);
+      if (groupKey !== currentGroup) {
+        currentGroup = groupKey;
+        const groupParts = getGroupParts(d);
+        const groupRows = rows.filter(item => getGroupKey(item.data) === groupKey);
+        const groupQty = groupRows.reduce((sum, item) => sum + (Number(item.data.qtyKg) || 0), 0);
+        const groupTr = document.createElement("tr");
+        groupTr.className = "group-summary-row";
+        const groupTd = document.createElement("td");
+        groupTd.colSpan = 11;
+        const groupTitle = document.createElement("strong");
+        groupTitle.textContent = groupParts.map(part => `${part.label}: ${part.value}`).join(" | ");
+        const groupTotals = document.createElement("span");
+        groupTotals.textContent = `عدد الطلبات: ${groupRows.length} | إجمالي الكمية: ${groupQty} كغ`;
+        groupTd.append(groupTitle, groupTotals);
+        groupTr.appendChild(groupTd);
+        solidMainTableBody.appendChild(groupTr);
+      }
+    }
+
     totalCount++;
     if (d.qtyKg) totalQty += Number(d.qtyKg);
 
@@ -463,7 +637,7 @@ if (hasReceivedFlag) {
       <td data-label="#">${index + 1}</td>
       <td class="wrap-cell" data-label="اللون">${d.colorText || "—"}</td>
       <td data-label="كود اللون">${d.colorCode || "—"}</td>
-      
+      <td class="wrap-cell" data-label="المصبغة">${getDyeHouseName(d)}</td>
       <td class="pattern-cell" data-label="الرسمة">${d.pattern || "—"}</td>
       <td class="wrap-cell" data-label="الخامة">${d.quality || "—"}</td>
       <td data-label="الكمية (كغ)">${d.qtyKg ?? "—"}</td>
@@ -483,6 +657,7 @@ if (hasReceivedFlag) {
 
   // تحديث قائمة الخامات للاقتراحات
   updateQualitySuggestionsList();
+  updateDyeHouseSuggestionsList();
 }
 
 /************ إجراءات على الطلبات (حذف / تغيير حالة / تعديل) ************/
@@ -561,6 +736,7 @@ function fillModalWithOrder(orderObj) {
   const d = orderObj.data;
   modalColorText.value = d.colorText || "";
   modalColorCode.value = d.colorCode || "";
+  modalDyeHouse.value  = d.dyeHouse || "";
   modalForWhom.value   = d.forWhom || "";
   modalPattern.value   = d.pattern || "";
   modalQuality.value   = d.quality || "";
@@ -623,6 +799,7 @@ async function saveModalEdit() {
   const data = {
     colorText: modalColorText.value.trim(),
     colorCode: modalColorCode.value.trim(),
+    dyeHouse : modalDyeHouse.value.trim(),
     forWhom  : modalForWhom.value.trim(),
     pattern  : modalPattern.value.trim(),
     quality  : modalQuality.value.trim(),
@@ -634,11 +811,12 @@ async function saveModalEdit() {
 
   if (!data.colorText ||
       !data.forWhom ||
+      !data.dyeHouse ||
       !data.status ||
       !data.date ||
       data.qtyKg === null) {
 
-    modalMsg.textContent = "يرجى ملء الحقول الأساسية (اللون، لصالح مين، حالة الطلب، التاريخ، الكمية).";
+    modalMsg.textContent = "يرجى ملء الحقول الأساسية (اللون، المصبغة، لصالح مين، حالة الطلب، التاريخ، الكمية).";
     modalMsg.style.color = "red";
     return;
   }
