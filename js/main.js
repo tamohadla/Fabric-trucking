@@ -57,7 +57,7 @@ const solidMainTableBody = document.getElementById("solidMainTableBody");
 const solidTotals        = document.getElementById("solidTotals");
 
 // فلاتر
-const filterStatusSelect = document.getElementById("filterStatus");
+const filterStatusButtons = document.getElementById("filterStatusButtons");
 const filterClient       = document.getElementById("filterClient");
 const filterQualityInp   = document.getElementById("filterQuality");
 const filterDateFrom     = document.getElementById("filterDateFrom");
@@ -90,7 +90,7 @@ const modalDyeHouseSuggestions = document.getElementById("modalDyeHouseSuggestio
 let solidOrders = [];      // كل الطلبات من Firestore
 let editOrderId = null;    // ID الطلب الذي نعدّله حالياً (في الـ Modal)
 
-let filterStatusVal   = "";
+const filterStatusVals = new Set();
 let filterClientText  = "";
 let filterQualityText = "";
 let filterDateFromVal = "";
@@ -173,10 +173,26 @@ if (solidSaveBtn) {
 
 /************ فلترة الجداول ************/
 
-if (filterStatusSelect) {
-  filterStatusSelect.addEventListener("change", () => {
-    filterStatusVal = filterStatusSelect.value;
+if (filterStatusButtons) {
+  filterStatusButtons.addEventListener("click", (e) => {
+    const button = e.target.closest("[data-status]");
+    if (!button) return;
+    const status = button.dataset.status;
+    if (!status) filterStatusVals.clear();
+    else if (filterStatusVals.has(status)) filterStatusVals.delete(status);
+    else filterStatusVals.add(status);
     renderTables();
+  });
+}
+
+function updateStatusButtonsState() {
+  if (!filterStatusButtons) return;
+  filterStatusButtons.querySelectorAll("[data-status]").forEach(button => {
+    const active = button.dataset.status
+      ? filterStatusVals.has(button.dataset.status)
+      : filterStatusVals.size === 0;
+    button.classList.toggle("active", active);
+    button.setAttribute("aria-pressed", String(active));
   });
 }
 
@@ -210,13 +226,12 @@ if (filterDateTo) {
 
 if (clearFiltersBtn) {
   clearFiltersBtn.addEventListener("click", () => {
-    filterStatusSelect.value = "";
     filterClient.value       = "";
     filterQualityInp.value   = "";
     filterDateFrom.value     = "";
     filterDateTo.value       = "";
 
-    filterStatusVal   = "";
+    filterStatusVals.clear();
     filterClientText  = "";
     filterQualityText = "";
     filterDateFromVal = "";
@@ -451,6 +466,7 @@ function renderTables() {
 
   renderDyeHouseFilterButtons(mainOrders);
   updateGroupButtonsState();
+  updateStatusButtonsState();
 
   /***** جدول المخبريات *****/
   labTableBody.innerHTML = "";
@@ -487,9 +503,11 @@ function renderTables() {
   /***** جدول التشكيلات *****/
   let rows = mainOrders.slice();
 
-  // فلترة حسب حالة الطلب (Dropdown)
-  if (filterStatusVal) {
-    rows = rows.filter(o => o.data.status === filterStatusVal);
+  // تطابق أي حالة مختارة، مع استخدام حالة الاستلام الفعلية كما تظهر في الجدول.
+  if (filterStatusVals.size) {
+    rows = rows.filter(o => filterStatusVals.has(
+      o.data.receivedAt ? "تم الاستلام" : (o.data.status || "").trim()
+    ));
   }
 
   if (filterDyeHouseVal) {
