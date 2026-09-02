@@ -157,14 +157,14 @@
     </div>
 
     <!-- فلترة حسب حالة الطلب -->
-    <div class="filter-bar">
-      <span>فلترة حسب حالة الطلب:</span>
-      <select id="filterStatus" class="filter-select">
-        <option value="">الكل</option>
-        <option value="لم يتم التشكيل">لم يتم التشكيل</option>
-        <option value="تم التشكيل">تم التشكيل</option>
-        <option value="تم الاستلام">تم الاستلام</option>
-      </select>
+    <div class="filter-section">
+      <span class="filter-title">فلترة حسب حالة الطلب:</span>
+      <div id="filterStatusButtons" class="choice-buttons" role="group" aria-label="فلترة حسب حالة الطلب">
+        <button type="button" class="choice-btn active" data-status="" aria-pressed="true">إظهار الكل</button>
+        <button type="button" class="choice-btn" data-status="لم يتم التشكيل" aria-pressed="false">لم يتم التشكيل</button>
+        <button type="button" class="choice-btn" data-status="تم التشكيل" aria-pressed="false">تم التشكيل</button>
+        <button type="button" class="choice-btn" data-status="تم الاستلام" aria-pressed="false">تم الاستلام</button>
+      </div>
     </div>
 
     <!-- فلاتر إضافية -->
