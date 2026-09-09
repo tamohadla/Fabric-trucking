@@ -313,141 +313,128 @@ function getGroupKey(data) {
   return getGroupParts(data).map(part => part.value).join("\u0000");
 }
 
-/************ اقتراحات الخامة (من الطلبات الموجودة) ************/
+ /************ اقتراحات حقول الطلب مع دعم لوحة المفاتيح ************/
+const orderAutocompletes = [];
+const autocompleteFields = [
+  ["ColorText", "colorText"], ["ColorCode", "colorCode"],
+  ["DyeHouse", "dyeHouse"], ["ForWhom", "forWhom"],
+  ["Pattern", "pattern"], ["Quality", "quality"]
+];
 
-function updateQualitySuggestionsList() {
-  const set = new Set();
-  solidOrders.forEach(o => {
-    if (o.data && o.data.quality) set.add(o.data.quality);
-  });
-  const html = Array.from(set).map(q =>
-    `<div class="quality-option" data-val="${q}">${q}</div>`
-  ).join("");
-
-  if (qualitySuggestions) {
-    qualitySuggestions.innerHTML = html;
+function setupOrderAutocomplete(input, field) {
+  if (!input) return;
+  let wrapper = input.parentElement;
+  if (!wrapper.classList.contains("input-with-suggestions")) {
+    wrapper = document.createElement("div");
+    wrapper.className = "input-with-suggestions";
+    input.before(wrapper);
+    wrapper.appendChild(input);
   }
-  if (modalQualitySuggestions) {
-    modalQualitySuggestions.innerHTML = html;
+  let list = wrapper.querySelector(".suggestions");
+  if (!list) {
+    list = document.createElement("div");
+    list.className = "suggestions hidden";
+    wrapper.appendChild(list);
   }
-}
-
-function fillDyeHouseSuggestions(container, names) {
-  if (!container) return;
-  container.innerHTML = "";
-  names.forEach(name => {
-    const option = document.createElement("div");
-    option.className = "quality-option dye-house-option";
-    option.dataset.val = name;
-    option.textContent = name;
-    container.appendChild(option);
-  });
-}
-
-function updateDyeHouseSuggestionsList() {
-  const names = [...new Set(solidOrders
-    .map(o => (o.data && o.data.dyeHouse || "").trim())
-    .filter(Boolean))]
-    .sort((a, b) => a.localeCompare(b, "ar"));
-  fillDyeHouseSuggestions(dyeHouseSuggestions, names);
-  fillDyeHouseSuggestions(modalDyeHouseSuggestions, names);
-}
-
-function setupDyeHouseAutocomplete(input, suggestions) {
-  if (!input || !suggestions) return;
-  input.addEventListener("input", () => {
-    const value = input.value.trim().toLowerCase();
-    let anyVisible = false;
-    suggestions.querySelectorAll(".dye-house-option").forEach(option => {
-      const show = !value || option.dataset.val.toLowerCase().includes(value);
-      option.style.display = show ? "block" : "none";
-      if (show) anyVisible = true;
+  list.id = input.id + "Options";
+  list.setAttribute("role", "listbox");
+  input.setAttribute("autocomplete", "off");
+  input.setAttribute("role", "combobox");
+  input.setAttribute("aria-autocomplete", "list");
+  input.setAttribute("aria-controls", list.id);
+  input.setAttribute("aria-expanded", "false");
+  // Codes may contain letters as well as numbers.
+  if (field === "colorCode") input.setAttribute("inputmode", "text");
+  let values = [];
+  let matches = [];
+  let activeIndex = -1;
+  const normalize = value => normalizeArabicDigits(String(value)).trim().toLowerCase();
+  function close() {
+    list.classList.add("hidden");
+    input.setAttribute("aria-expanded", "false");
+    input.removeAttribute("aria-activedescendant");
+    activeIndex = -1;
+  }
+  function highlight(index) {
+    activeIndex = index;
+    [...list.children].forEach((option, i) => {
+      const selected = i === index;
+      option.setAttribute("aria-selected", String(selected));
+      option.style.background = selected ? "#dbeafe" : "";
+      option.style.color = selected ? "#1e3a8a" : "";
     });
-    suggestions.classList.toggle("hidden", !anyVisible);
-  });
-  input.addEventListener("focus", () => input.dispatchEvent(new Event("input")));
-  suggestions.addEventListener("click", (e) => {
-    const option = e.target.closest(".dye-house-option");
-    if (!option) return;
-    input.value = option.dataset.val;
-    suggestions.classList.add("hidden");
-  });
-}
-
-setupDyeHouseAutocomplete(solidDyeHouse, dyeHouseSuggestions);
-setupDyeHouseAutocomplete(modalDyeHouse, modalDyeHouseSuggestions);
-
-// تفعيل الاقتراحات في حقل الخامة (النموذج الأساسي)
-if (solidQuality && qualitySuggestions) {
-  solidQuality.addEventListener("input", () => {
-    const val = solidQuality.value.trim().toLowerCase();
-    const options = qualitySuggestions.querySelectorAll(".quality-option");
-    let anyVisible = false;
-    options.forEach(opt => {
-      const txt = opt.dataset.val.toLowerCase();
-      const show = !val || txt.includes(val);
-      opt.style.display = show ? "block" : "none";
-      if (show) anyVisible = true;
+    if (index >= 0) {
+      input.setAttribute("aria-activedescendant", list.children[index].id);
+      list.children[index].scrollIntoView({block: "nearest"});
+    } else input.removeAttribute("aria-activedescendant");
+  }
+  function choose(index) {
+    if (index < 0 || index >= matches.length) return;
+    input.value = matches[index];
+    input.dispatchEvent(new Event("input", {bubbles: true}));
+    input.dispatchEvent(new Event("change", {bubbles: true}));
+    close();
+  }
+  function show() {
+    const query = normalize(input.value);
+    matches = values.filter(value => normalize(value).includes(query));
+    list.replaceChildren();
+    activeIndex = -1;
+    input.removeAttribute("aria-activedescendant");
+    matches.forEach((value, index) => {
+      const option = document.createElement("div");
+      option.className = "quality-option";
+      option.id = list.id + "-" + index;
+      option.setAttribute("role", "option");
+      option.setAttribute("aria-selected", "false");
+      option.textContent = value;
+      option.addEventListener("mousedown", e => e.preventDefault());
+      option.addEventListener("click", () => choose(index));
+      list.appendChild(option);
     });
-    if (anyVisible) qualitySuggestions.classList.remove("hidden");
-    else qualitySuggestions.classList.add("hidden");
+    list.classList.toggle("hidden", matches.length === 0);
+    input.setAttribute("aria-expanded", String(matches.length > 0));
+  }
+  input.addEventListener("focus", show);
+  input.addEventListener("input", show);
+  input.addEventListener("blur", close);
+  input.addEventListener("keydown", e => {
+    if (e.isComposing) return;
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      if (list.classList.contains("hidden")) show();
+      if (!matches.length) return;
+      const step = e.key === "ArrowDown" ? 1 : -1;
+      highlight(activeIndex < 0 ? (step > 0 ? 0 : matches.length - 1)
+        : (activeIndex + step + matches.length) % matches.length);
+    } else if (e.key === "Enter" && activeIndex >= 0 && !list.classList.contains("hidden")) {
+      e.preventDefault();
+      choose(activeIndex);
+    } else if (e.key === "Escape") {
+      if (!list.classList.contains("hidden")) { e.preventDefault(); e.stopPropagation(); }
+      close();
+    } else if (e.key === "Tab") close();
   });
-
-  qualitySuggestions.addEventListener("click", (e) => {
-    const opt = e.target.closest(".quality-option");
-    if (!opt) return;
-    solidQuality.value = opt.dataset.val;
-    qualitySuggestions.classList.add("hidden");
+  orderAutocompletes.push({
+    refresh() {
+      const unique = new Map();
+      solidOrders.forEach(order => {
+        const value = String(order.data?.[field] ?? "").trim();
+        if (value && !unique.has(normalize(value))) unique.set(normalize(value), value);
+      });
+      values = [...unique.values()].sort((a, b) => a.localeCompare(b, "ar", {numeric: true}));
+      if (document.activeElement === input) show();
+      else close();
+    }
   });
 }
-
-// اقتراحات الخامة داخل الـ Modal
-if (modalQuality && modalQualitySuggestions) {
-  modalQuality.addEventListener("input", () => {
-    const val = modalQuality.value.trim().toLowerCase();
-    const options = modalQualitySuggestions.querySelectorAll(".quality-option");
-    let anyVisible = false;
-    options.forEach(opt => {
-      const txt = opt.dataset.val.toLowerCase();
-      const show = !val || txt.includes(val);
-      opt.style.display = show ? "block" : "none";
-      if (show) anyVisible = true;
-    });
-    if (anyVisible) modalQualitySuggestions.classList.remove("hidden");
-    else modalQualitySuggestions.classList.add("hidden");
-  });
-
-  modalQualitySuggestions.addEventListener("click", (e) => {
-    const opt = e.target.closest(".quality-option");
-    if (!opt) return;
-    modalQuality.value = opt.dataset.val;
-    modalQualitySuggestions.classList.add("hidden");
-  });
-}
-
-// إخفاء الاقتراحات عند الضغط خارجها
-document.addEventListener("click", (e) => {
-  if (qualitySuggestions &&
-      !qualitySuggestions.contains(e.target) &&
-      e.target !== solidQuality) {
-    qualitySuggestions.classList.add("hidden");
-  }
-  if (modalQualitySuggestions &&
-      !modalQualitySuggestions.contains(e.target) &&
-      e.target !== modalQuality) {
-    modalQualitySuggestions.classList.add("hidden");
-  }
-  if (dyeHouseSuggestions &&
-      !dyeHouseSuggestions.contains(e.target) &&
-      e.target !== solidDyeHouse) {
-    dyeHouseSuggestions.classList.add("hidden");
-  }
-  if (modalDyeHouseSuggestions &&
-      !modalDyeHouseSuggestions.contains(e.target) &&
-      e.target !== modalDyeHouse) {
-    modalDyeHouseSuggestions.classList.add("hidden");
-  }
+autocompleteFields.forEach(([suffix, field]) => {
+  ["solid", "modal"].forEach(prefix => setupOrderAutocomplete(document.getElementById(prefix + suffix), field));
 });
+
+function updateOrderSuggestions() {
+  orderAutocompletes.forEach(controller => controller.refresh());
+}
 
 /************ عرض الجداول ************/
 
@@ -674,8 +661,7 @@ if (hasReceivedFlag) {
   solidTotals.textContent = `عدد الطلبات: ${totalCount} | إجمالي الكمية: ${totalQty || 0} كغ`;
 
   // تحديث قائمة الخامات للاقتراحات
-  updateQualitySuggestionsList();
-  updateDyeHouseSuggestionsList();
+  updateOrderSuggestions();
 }
 
 /************ إجراءات على الطلبات (حذف / تغيير حالة / تعديل) ************/
